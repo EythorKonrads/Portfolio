@@ -37,6 +37,19 @@ describe('Privacy page', () => {
     cy.get('[data-cy="privacy"]').should('have.css', 'animation-name', 'none');
   });
 
+  it('tells visitors about Web Analytics', () => {
+    cy.visitHome({ path: '/privacy' });
+    cy.get('[data-cy="privacyAnalytics"]')
+      .should('contain.text', 'Cloudflare Web Analytics')
+      .and('contain.text', 'sets no cookies');
+  });
+
+  it('loads Web Analytics only on the live site', () => {
+    cy.visitHome();
+    cy.get('[data-cy="hero"]').should('be.visible');
+    cy.get('script[src*="cloudflareinsights"]').should('not.exist');
+  });
+
   it('goes back to the home page', () => {
     cy.visitHome({ path: '/privacy' });
     cy.get('[data-cy="privacyBack"]').should('have.text', '← Back').click();
@@ -52,6 +65,7 @@ describe('Privacy page', () => {
     [
       'https://www.anthropic.com/legal/privacy',
       'https://www.cloudflare.com/turnstile-privacy-policy/',
+      'https://www.cloudflare.com/web-analytics/',
       'https://www.datatilsynet.dk/',
     ].forEach((href) => {
       cy.get(`[data-cy="privacy"] a[href="${href}"]`)

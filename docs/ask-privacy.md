@@ -17,8 +17,8 @@ officer is needed (Art. 37). The supervisory authority is Datatilsynet.
 
 ## Processors
 
-- **Cloudflare** hosts the site and runs the Worker, the D1 databases and
-  Turnstile. Its DPA is part of the Self-Serve Subscription Agreement. Data
+- **Cloudflare** hosts the site and runs the Worker, the D1 databases,
+  Turnstile and Web Analytics. Its DPA is part of the Self-Serve Subscription Agreement. Data
   goes to the US under the EU-US Data Privacy Framework, with Standard
   Contractual Clauses as the fallback. For Turnstile, Cloudflare is also a
   controller of the signals it uses to improve its own bot detection.
@@ -84,6 +84,23 @@ it before a question is sent.
   is public.
 - **Retention:** kept for good, including entries that have dropped off the
   board.
+
+### Visit statistics
+
+- **Interest:** knowing how many real people visit the site and which pages
+  they read, without counting bots.
+- **Data:** Cloudflare Web Analytics, which Cloudflare's automatic setup adds
+  to every page for all visitors, EU visitors included. Per page load it
+  collects the page path, the referrer, the country, the browser and the
+  device type, plus page-load timings. It sets no cookies, uses no local
+  storage, doesn't fingerprint and doesn't keep the IP address.
+- **Recipients:** Cloudflare.
+- **Retention:** Cloudflare's own; the site keeps nothing. The Portfolio Stats
+  dashboard reads the totals through Cloudflare's GraphQL API.
+- **Open question:** the script reads data from the browser, which the Danish
+  cookie order (ePrivacy Art. 5(3)) may treat as needing consent even without
+  cookies. Before this went live, Web Analytics ran in "lite" mode, which
+  leaves out EU visitors.
 
 ### Browser storage
 
