@@ -49,6 +49,18 @@
     insights.init('zbC1ja7PqHC8PWAK');
     insights.trackPages();
   </script>
+  <script>
+    // Cloudflare Web Analytics (docs/ask-privacy.md). Added here because
+    // automatic setup doesn't reach pages served by Workers static assets.
+    // Live site only, so local runs and CI aren't counted.
+    if (location.hostname === 'eythorkonrads.com') {
+      const beacon = document.createElement('script');
+      beacon.defer = true;
+      beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      beacon.dataset.cfBeacon = '{"token": "1a80535e6fe546a5b50967eb4e09bd51"}';
+      document.body.append(beacon);
+    }
+  </script>
 </body>
 
 </html>

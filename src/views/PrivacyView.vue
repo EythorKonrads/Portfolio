@@ -86,6 +86,22 @@ const EMAIL = 'hello@eythorkonrads.com';
         makes the top 10, the initials you enter are shown publicly with the
         score and date, and kept for good.
       </li>
+      <li class="privacy__item" data-cy="privacyAnalytics">
+        <strong class="privacy__lead">Visit statistics</strong>: Cloudflare Web
+        Analytics counts page views, with the page, the site you came from, your
+        country and your browser and device type. It sets no cookies, doesn't
+        keep your IP address and doesn't follow you across sites. The legal
+        basis is my legitimate interest in knowing how the site is used (GDPR
+        Art. 6(1)(f)).
+        <a
+          class="privacy__link"
+          href="https://www.cloudflare.com/web-analytics/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Cloudflare Web Analytics (opens in a new tab)"
+          >Cloudflare Web Analytics</a
+        >
+      </li>
     </ul>
 
     <h2 class="privacy__section-hdln">Hosting</h2>
