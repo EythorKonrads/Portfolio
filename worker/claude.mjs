@@ -64,7 +64,15 @@ export const wrapQuestion = (question) =>
 const fail = (log) => Object.assign(new Error(log.reason ?? 'status'), { log });
 const failReason = (reason) => fail({ ask: 'claude', reason });
 
-// answer(question) -> { status, answer }. On failure it throws an error whose
+// The token counts Ask keeps per day (docs/ask.md)
+const tokensOf = (usage) => ({
+  input: usage?.input_tokens ?? 0,
+  output: usage?.output_tokens ?? 0,
+  cacheRead: usage?.cache_read_input_tokens ?? 0,
+  cacheWrite: usage?.cache_creation_input_tokens ?? 0,
+});
+
+// answer(question) -> { status, answer, tokens }. On failure it throws an error whose
 // `log` is the fixed shape to log: { ask: 'claude', status } or
 // { ask: 'claude', reason: 'timeout' | 'json' | 'schema' | 'stop' }
 export const claudeAnswerer =
@@ -114,5 +122,9 @@ export const claudeAnswerer =
     ) {
       throw failReason('schema');
     }
-    return { status: output.status, answer: output.answer };
+    return {
+      status: output.status,
+      answer: output.answer,
+      tokens: tokensOf(message.usage),
+    };
   };

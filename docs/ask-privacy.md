@@ -103,6 +103,8 @@ it before a question is sent.
 - Invocation logs are off (`observability.logs.invocation_logs: false` in
   `wrangler.jsonc`), so request headers, `CF-Connecting-IP` among them, aren't
   kept in Workers Logs.
+- `ask_usage` in `portfolio-ask` holds only daily totals of Claude calls and
+  tokens, so it holds no personal data.
 - The Worker logs only fixed objects on failure. It never logs the question
   text, IP, hash, headers or `request.cf`.
 - Deleted rows stay restorable through D1 Time Travel for up to 30 days. This

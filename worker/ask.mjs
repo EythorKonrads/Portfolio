@@ -7,8 +7,10 @@
 //   counters.increment(key, expiresAt) -> the key's new count
 //   questions.add({ id, question, date }) saves an Unanswered question
 //   verifyTurnstile(token) -> true or false; throws if it can't tell
-//   answer(question) -> { status, answer }; on failure it throws an error
-//     whose `log` is what to log (worker/claude.mjs)
+//   answer(question) -> { status, answer, tokens }; on failure it throws an
+//     error whose `log` is what to log (worker/claude.mjs)
+//   usage.record(date, outcome, tokens) adds one Claude call to the day's
+//     totals; outcome is a reply status or 'failed'
 //   hmac(ip) -> the visitor's hash
 //   now() -> the current Date
 
@@ -95,8 +97,10 @@ export async function handleAsk(request, deps) {
     reply = await deps.answer(trimmed);
   } catch (error) {
     console.error(error?.log ?? { ask: 'claude' });
+    await recordUsage(deps, day(now), 'failed');
     return unavailable();
   }
+  await recordUsage(deps, day(now), reply.status, reply.tokens);
 
   if (reply.status === 'offTopic') {
     return json({ status: 'offTopic', answer: OFF_TOPIC_TEXT });
@@ -115,6 +119,17 @@ export async function handleAsk(request, deps) {
     return json({ status: 'unknown', answer: UNKNOWN_TEXT });
   }
   return json({ status: 'answered', answer: reply.answer });
+}
+
+const NO_TOKENS = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+
+// The visitor gets their reply even when the totals can't be saved
+async function recordUsage(deps, date, outcome, tokens = NO_TOKENS) {
+  try {
+    await deps.usage.record(date, outcome, tokens);
+  } catch {
+    console.error({ ask: 'd1', step: 'usage' });
+  }
 }
 
 // The hourly Cron Trigger. `store` needs deleteCounters(before), for
