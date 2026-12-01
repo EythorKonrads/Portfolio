@@ -57,6 +57,28 @@ const d1AskStore = (db) => ({
       )
       .bind(id, question, date)
       .run(),
+  record: (date, outcome, { input, output, cacheRead, cacheWrite }) => {
+    // Fixed names only, so nothing from the request reaches the SQL
+    const column = {
+      answered: 'answered',
+      unknown: 'unknown',
+      offTopic: 'off_topic',
+      failed: 'failed',
+    }[outcome];
+    return db
+      .prepare(
+        `INSERT INTO ask_usage (date, ${column}, input_tokens, output_tokens,
+           cache_read_tokens, cache_write_tokens) VALUES (?, 1, ?, ?, ?, ?)
+         ON CONFLICT(date) DO UPDATE SET
+           ${column} = ${column} + 1,
+           input_tokens = input_tokens + excluded.input_tokens,
+           output_tokens = output_tokens + excluded.output_tokens,
+           cache_read_tokens = cache_read_tokens + excluded.cache_read_tokens,
+           cache_write_tokens = cache_write_tokens + excluded.cache_write_tokens`
+      )
+      .bind(date, input, output, cacheRead, cacheWrite)
+      .run();
+  },
   deleteCounters: (before) =>
     db
       .prepare('DELETE FROM ask_counters WHERE expires_at <= ?')
@@ -82,6 +104,7 @@ async function ask(request, env) {
   return handleAsk(request, {
     counters: store,
     questions: store,
+    usage: store,
     verifyTurnstile: turnstileVerifier(env.TURNSTILE_SECRET_KEY),
     answer: claudeAnswerer(env.ANTHROPIC_API_KEY, system),
     hmac: await ipHasher(env.ASK_IP_KEY),

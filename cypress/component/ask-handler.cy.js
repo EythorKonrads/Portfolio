@@ -22,10 +22,18 @@ const memoryQuestions = (rows = []) => ({
   add: async (row) => rows.push(row),
 });
 
+const memoryUsage = (calls = []) => ({
+  calls,
+  record: async (...call) => calls.push(call),
+});
+const TOKENS = { input: 120, output: 30, cacheRead: 9000, cacheWrite: 0 };
+const NO_TOKENS = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+
 const setup = (overrides = {}) => {
   const deps = {
     counters: memoryCounters(),
     questions: memoryQuestions(),
+    usage: memoryUsage(),
     verifyTurnstile: cy.stub().resolves(true),
     answer: cy.stub().resolves({ status: 'answered', answer: 'He has.' }),
     hmac: async (ip) => `hash-of-${ip}`,
@@ -235,6 +243,54 @@ describe('Ask handler', () => {
     });
   });
 
+  context('usage', () => {
+    it('records each Claude call with its UTC date, outcome and tokens', async () => {
+      const deps = setup({
+        answer: cy
+          .stub()
+          .onCall(0)
+          .resolves({ status: 'answered', answer: 'x', tokens: TOKENS })
+          .onCall(1)
+          .resolves({ status: 'unknown', answer: '', tokens: TOKENS })
+          .onCall(2)
+          .resolves({ status: 'offTopic', answer: '', tokens: TOKENS })
+          .onCall(3)
+          .rejects(new Error('boom')),
+      });
+      for (let i = 0; i < 4; i++) await handleAsk(ask(valid), deps);
+      expect(deps.usage.calls).to.deep.equal([
+        ['2026-11-18', 'answered', TOKENS],
+        ['2026-11-18', 'unknown', TOKENS],
+        ['2026-11-18', 'offTopic', TOKENS],
+        ['2026-11-18', 'failed', NO_TOKENS],
+      ]);
+    });
+
+    it('records nothing for requests that never reach Claude', async () => {
+      const deps = setup({ verifyTurnstile: cy.stub().resolves(false) });
+      await handleAsk(ask(valid), deps);
+      await handleAsk(ask({ ...valid, question: '' }), deps);
+      const limited = setup({
+        counters: memoryCounters({
+          'site:2026-11-18': { count: 100, expiresAt: '' },
+        }),
+      });
+      await handleAsk(ask(valid), limited);
+      expect(deps.usage.calls).to.deep.equal([]);
+      expect(limited.usage.calls).to.deep.equal([]);
+    });
+
+    it('still answers when recording fails', async () => {
+      const deps = setup({
+        usage: { record: cy.stub().rejects(new Error('D1_ERROR')) },
+      });
+      await expectJson(await handleAsk(ask(valid), deps), 200, {
+        status: 'answered',
+        answer: 'He has.',
+      });
+    });
+  });
+
   context('Turnstile and the visitor hash', () => {
     const siteverify = (response) => cy.stub().resolves(response);
 
@@ -326,6 +382,10 @@ describe('Ask handler', () => {
           answer: async () => ({ status: 'unknown' }),
         },
         { ask: 'd1', step: 'save' },
+      ],
+      usage: [
+        { usage: { record: () => Promise.reject(new Error('x')) } },
+        { ask: 'd1', step: 'usage' },
       ],
       claude: [
         {

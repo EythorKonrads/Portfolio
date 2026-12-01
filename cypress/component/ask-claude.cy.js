@@ -21,6 +21,12 @@ const reply = (output, { stop = 'end_turn', status = 200 } = {}) =>
   Response.json(
     {
       stop_reason: stop,
+      usage: {
+        input_tokens: 120,
+        output_tokens: 30,
+        cache_read_input_tokens: 9000,
+        cache_creation_input_tokens: 0,
+      },
       content: [
         { type: 'thinking', thinking: '' },
         {
@@ -38,7 +44,10 @@ describe('Ask Claude call', () => {
     const fetcher = cy.stub().resolves(reply(answered));
     expect(
       await claudeAnswerer('key', system, fetcher)('Has he led a team?')
-    ).to.deep.equal(answered);
+    ).to.deep.equal({
+      ...answered,
+      tokens: { input: 120, output: 30, cacheRead: 9000, cacheWrite: 0 },
+    });
 
     const [url, init] = fetcher.firstCall.args;
     expect(url).to.equal('https://api.anthropic.com/v1/messages');
@@ -123,6 +132,7 @@ describe('Ask Claude call', () => {
         {
           counters: { increment: async () => 1 },
           questions: { add: async () => {} },
+          usage: { record: async () => {} },
           verifyTurnstile: async () => true,
           answer: claudeAnswerer('key', system, fetcher),
           hmac: async () => 'hash',

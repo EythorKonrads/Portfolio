@@ -80,6 +80,11 @@ previews have no Ask database, so Ask is off there.
   `ASK_IP_KEY`; the IP itself is never stored or logged.
 - `unanswered_questions`: each question Ask couldn't answer, with only its UTC
   date, kept 90 days. Answered and Off-topic questions are never stored.
+- `ask_usage`: one row per UTC day with how many Claude calls ended answered,
+  unknown, off-topic or failed, and the tokens they used (input, output, cache
+  reads and cache writes). Failed calls count with no tokens, so the Claude
+  Console stays the source of truth for cost. It holds no questions or
+  visitor hashes and is kept with no end date.
 
 The hourly cleanup deletes counters that have ended and Unanswered questions
 older than 90 days.
