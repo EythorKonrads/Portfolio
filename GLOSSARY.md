@@ -7,16 +7,33 @@ defend Earth from asteroids.
 
 **Hero**:
 The panel that introduces Eythor: profile photo, name, role and the
-"Let's talk" link.
+"Let's talk" link. It sits beside the Content column, except in the Large
+layout.
 _Avoid_: Header, banner, intro, About Me
 
+**Large layout**:
+How the page is arranged on screens 1440px and wider: the Hero sits above the
+sections and scrolls away with them, all centered at the Reading width. The
+social links and "Let's talk" stay in the bottom left of the screen.
+_Avoid_: Wide mode, desktop layout
+
+**Content column**:
+The scrolling area holding the Header and the sections. It is beside the
+Hero, or the full width of the screen in the Large layout.
+_Avoid_: Wrapper, main
+
+**Reading width**:
+The widest the sections and the Hero get in the Large layout, so text stays
+easy to read. The Header's bar and the Aurora ignore it.
+_Avoid_: Max width, container
+
 **Header**:
-The bar pinned to the top of the content column, holding the section links,
+The bar pinned to the top of the Content column, holding the section links,
 theme toggle and filter.
 _Avoid_: Navbar, top bar
 
 **Aurora**:
-The still northern-lights picture at the top of the content column, shown
+The still northern-lights picture at the top of the Content column, shown
 only in the dark theme. It scrolls away with the content.
 _Avoid_: Background animation, northern lights
 
