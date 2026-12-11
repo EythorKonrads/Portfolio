@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import Hero from '../components/Hero.vue';
 import Ask from '../components/Ask.vue';
 import Experience from '../components/Experience.vue';
@@ -9,16 +10,35 @@ import SectionNav from '../components/SectionNav.vue';
 import ThemeToggle from '../components/ThemeToggle.vue';
 import HeroAurora from '../components/HeroAurora.vue';
 import { useTheme } from '@/composables/useTheme';
+import { useLargeLayout } from '@/composables/useLargeLayout';
 
 const { theme } = useTheme();
+
+const hero = ref(null);
+const { isLarge, step, progress, hasSwitched } = useLargeLayout(
+  () => hero.value?.$el.firstElementChild.offsetHeight ?? 0
+);
 </script>
 
 <template>
-  <div class="home">
-    <Hero class="home__hero" />
+  <div
+    class="home"
+    :class="{
+      'home--large': isLarge,
+      'home--switched': hasSwitched,
+    }"
+    :style="progress"
+    :data-layout="isLarge ? 'large' : 'side'"
+    :data-step="step"
+    data-cy="home"
+  >
+    <!-- Moved above the sections, not rendered twice, so it keeps its state -->
+    <Teleport to=".home__hero-slot" :disabled="!isLarge" defer>
+      <Hero ref="hero" class="home__hero" :large="isLarge" :moving="!!step" />
+    </Teleport>
     <div class="home__wrapper" data-cy="homeWrapper">
       <!-- Real auroras only show against a dark sky -->
-      <HeroAurora v-if="theme === 'dark'" />
+      <HeroAurora v-if="theme === 'dark'" class="home__aurora" />
       <header class="home__header" data-cy="homeHeader">
         <SectionNav />
         <div class="home__actions">
@@ -26,6 +46,7 @@ const { theme } = useTheme();
           <TagFilter class="home__filter" />
         </div>
       </header>
+      <div class="home__hero-slot"></div>
       <Ask class="home__ask" />
       <Experience class="home__experience" />
       <Education class="home__education" />
@@ -49,9 +70,15 @@ const { theme } = useTheme();
   align-items: center;
   justify-content: space-between;
   overflow: hidden;
+  /* What's left of the Hero between the two halves of a layout switch */
+  --strip: 4px;
 
   .home__hero {
     z-index: 2;
+  }
+  /* The Hero's entrance is for page load; moving it would play it again */
+  &.home--switched .home__hero :deep(.anim-fade-up) {
+    animation: none;
   }
   .home__wrapper {
     /* Holds the Aurora, which scrolls away with the content */
@@ -107,6 +134,38 @@ const { theme } = useTheme();
   .home__experience,
   .home__education {
     margin-top: 2em;
+  }
+
+  /* The Large layout (useLargeLayout.js): the Hero above the sections, all
+     centered at the Reading width. --grow goes from 0 to 1 as a switch takes
+     them from where they sat beside the Hero to the middle. */
+  &.home--large {
+    /* How far the content still is from the left edge of the old Hero */
+    --side-gap: calc(var(--hero-width) * (1 - var(--grow)));
+    /* Each side of a centered section, which pads its text by 2rem itself */
+    --center-gap: max(0px, (100% - var(--reading-width) - 4rem) / 2);
+
+    /* The bar stays full width; its contents line up with the text */
+    .home__header {
+      margin-left: var(--side-gap);
+      padding: 0 calc(2rem + var(--center-gap) * var(--grow));
+    }
+    .home__aurora {
+      left: var(--side-gap);
+    }
+    .home__hero-slot,
+    .home__ask,
+    .home__experience,
+    .home__education,
+    .home__projects {
+      margin-left: calc(var(--side-gap) + var(--center-gap) * var(--grow));
+      margin-right: calc(var(--center-gap) * var(--grow));
+    }
+    /* No gap above Ask until the Hero opens into it */
+    .home__hero-slot {
+      padding: 0 2rem;
+      margin-bottom: calc(2em * var(--open));
+    }
   }
 
   @media screen and (max-width: 900px) {

@@ -6,6 +6,11 @@
   /* Height of the sticky section nav / filter row on the home page */
   --header-height: 4rem;
 
+  /* The Hero's width when it sits beside the content */
+  --hero-width: clamp(300px, 30vw, 450px);
+  /* The widest section content gets on large screens, and the Hero above it */
+  --reading-width: 40rem;
+
   /* The site's font, shared with the game, which sits outside .app */
   --font-body:
     Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
@@ -64,6 +69,14 @@
   --color-popup-shadow: rgba(0, 0, 0, 0.5);
   --color-popup-tooltip: rgb(32 39 65);
   --color-language-heading: #9393e8;
+}
+
+/* Sideways phones can be wider than 750px but need the room for the nav */
+@media screen and (max-width: 750px),
+  screen and (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --hero-width: clamp(250px, 30vw, 450px);
+  }
 }
 
 /* Dark is the default theme, used until the visitor picks light */

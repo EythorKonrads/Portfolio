@@ -2,13 +2,24 @@
 import Icon from './Icon.vue';
 import Social from './Social.vue';
 import MiniEarth from './MiniEarth.vue';
+
+defineProps({
+  // Above the content, in the Large layout, rather than beside it
+  large: Boolean,
+  // Partway through switching between the two
+  moving: Boolean,
+});
 </script>
 
 <template>
-  <div class="hero" data-cy="hero">
+  <div
+    class="hero"
+    :class="{ 'hero--large': large, 'hero--moving': moving }"
+    data-cy="hero"
+  >
     <div class="hero__wrapper">
       <div class="hero__card">
-        <MiniEarth class="anim-fade-up" style="--anim-delay: 0ms">
+        <MiniEarth class="hero__photo anim-fade-up" style="--anim-delay: 0ms">
           <div class="hero__image" data-cy="heroImage"></div>
         </MiniEarth>
         <div class="hero__texts">
@@ -74,7 +85,7 @@ import MiniEarth from './MiniEarth.vue';
   overflow-y: auto;
   /* Sized by the viewport only, so filtering the content can't resize it */
   flex-shrink: 0;
-  width: clamp(300px, 30vw, 450px);
+  width: var(--hero-width);
   box-sizing: border-box;
   background-color: var(--color-background-overlay);
   padding: 1.5rem;
@@ -154,11 +165,6 @@ import MiniEarth from './MiniEarth.vue';
     /* 0.5em of the 20px icon wrapper this used to sit in */
     margin-left: 10px;
   }
-  /* Sideways phones can be wider than 750px but need the room for the nav */
-  @media screen and (max-width: 750px),
-    screen and (orientation: landscape) and (max-height: 500px) {
-    width: clamp(250px, 30vw, 450px);
-  }
   @media screen and (max-width: 600px),
     screen and (orientation: landscape) and (max-width: 739px) and (max-height: 500px) {
     height: auto;
@@ -168,6 +174,101 @@ import MiniEarth from './MiniEarth.vue';
       justify-content: space-evenly;
       margin-top: 1.5rem;
     }
+  }
+}
+
+/* Large layout: a panel above the sections, the photo beside the text */
+.hero.hero--large {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  padding: 0;
+  border-radius: 12px;
+  /* The same color as beside the content, but opaque: the Aurora showing
+     through would cost the text its 4.5:1. --grow paints it from the left. */
+  background:
+    linear-gradient(var(--color-background-overlay) 0 0) left /
+      calc(100% * var(--grow)) 100% no-repeat,
+    linear-gradient(var(--color-background) 0 0) left / calc(100% * var(--grow))
+      100% no-repeat;
+
+  .hero__wrapper {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 0.5rem;
+    padding: 1.5rem;
+  }
+  .hero__card {
+    display: contents;
+  }
+  /* Its margin is the room for Mini Earth's orbit */
+  :deep(.hero__photo) {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    margin: 1.75rem;
+  }
+  .hero__texts {
+    grid-column: 2;
+    align-self: end;
+    align-items: flex-start;
+  }
+  .hero__info {
+    grid-column: 2;
+    align-self: start;
+    align-items: flex-start;
+  }
+  .hero__hdln,
+  .hero__text {
+    text-align: left;
+  }
+  .hero__text {
+    margin-top: 0.5rem;
+  }
+  /* Not part of the panel: they stay where they are beside the content */
+  .hero__links {
+    position: fixed;
+    left: 1.5rem;
+    bottom: 1.5rem;
+    z-index: 1;
+    width: calc(var(--hero-width) - 3rem);
+  }
+}
+/* On the narrowest large screens, "Let's talk" stops short of the content */
+@media screen and (min-width: 1440px) {
+  .hero .hero__links {
+    max-width: calc(50vw - var(--reading-width) / 2 - 2.5rem);
+  }
+}
+
+/* Switching layouts, beside the content: the panel lifts away until a strip
+   is left, which then shrinks to the right. The background is resized rather
+   than the Hero moved, so the links stay put. */
+.hero.hero--moving:not(.hero--large) {
+  background: linear-gradient(var(--color-background-overlay) 0 0) top right /
+    calc(100% * (1 - var(--shrink)))
+    calc(100% - (100% - var(--strip)) * var(--lift)) no-repeat;
+
+  .hero__wrapper {
+    transform: translateY(calc((var(--strip) - 100vh) * var(--lift)));
+  }
+}
+/* Above the content: the strip sits just over Ask, then opens downward, the
+   panel's contents sliding in with its lower edge */
+.hero.hero--large.hero--moving {
+  height: calc(
+    var(--strip) + (var(--hero-height) - var(--strip)) * var(--open)
+  );
+  margin-top: calc(var(--strip) * (var(--open) - 1));
+  overflow: hidden;
+  /* The strip is square; the corners round as it opens */
+  border-radius: calc(12px * var(--open));
+
+  .hero__wrapper {
+    transform: translateY(
+      calc((var(--hero-height) - var(--strip)) * (var(--open) - 1))
+    );
   }
 }
 </style>
