@@ -28,7 +28,8 @@ const entranceDone = () =>
   );
 
 const load = (width, options) => {
-  cy.viewport(width, 900);  cy.visitHome(options);
+  cy.viewport(width, 900);
+  cy.visitHome(options);
   entranceDone();
 };
 
@@ -50,6 +51,15 @@ const expectSettled = (layout) =>
     expect($home.attr('data-layout')).to.eq(layout);
     expect($home.attr('data-step'), 'step under way').to.eq(undefined);
   });
+
+// Hold the animation still, to move it on by hand with cy.tick()
+const freezeFrames = () =>
+  cy.clock(Date.now(), ['requestAnimationFrame', 'cancelAnimationFrame']);
+
+const tickTo = (ms, step) => {
+  cy.tick(ms);
+  home().should('have.attr', 'data-step', step);
+};
 
 // Every step the animation goes through, in order
 const recordSteps = () => {
@@ -222,7 +232,7 @@ describe('Large layout', () => {
   context('switching', () => {
     it('plays the four steps in order, the links staying put', () => {
       load(1280);
-      cy.clock(Date.now(), ['requestAnimationFrame', 'cancelAnimationFrame']);
+      freezeFrames();
       resize(1600);
       let start;
       let grown;
@@ -318,18 +328,17 @@ describe('Large layout', () => {
       load(1280);
       cy.then(() => {
         const fresh = geometry();
-        const steps = recordSteps();
+        freezeFrames();
         resize(1600);
-        home().should('have.attr', 'data-step', 'grow');
+        tickTo(300, 'lift');
+        tickTo(500, 'shrink');
+        tickTo(550, 'grow');
         resize(1280);
+        // Back the way it came, from where it had got to
+        tickTo(450, 'shrink');
+        tickTo(500, 'lift');
+        cy.tick(1000);
         expectSettled('side');
-        cy.wrap(steps).should('deep.equal', [
-          'lift',
-          'shrink',
-          'grow',
-          'shrink',
-          'lift',
-        ]);
         expectGeometry(fresh);
       });
     });
@@ -338,18 +347,16 @@ describe('Large layout', () => {
       load(1600);
       cy.then(() => {
         const fresh = geometry();
-        const steps = recordSteps();
+        freezeFrames();
         resize(1280);
-        home().should('have.attr', 'data-step', 'shrink');
+        tickTo(300, 'open');
+        tickTo(700, 'grow');
+        tickTo(550, 'shrink');
         resize(1600);
+        tickTo(400, 'grow');
+        tickTo(700, 'open');
+        cy.tick(1000);
         expectSettled('large');
-        cy.wrap(steps).should('deep.equal', [
-          'open',
-          'grow',
-          'shrink',
-          'grow',
-          'open',
-        ]);
         expectGeometry(fresh);
       });
     });

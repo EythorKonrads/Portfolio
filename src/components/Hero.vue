@@ -262,7 +262,8 @@ defineProps({
   );
   margin-top: calc(var(--strip) * (var(--open) - 1));
   overflow: hidden;
-  border-radius: 0;
+  /* The strip is square; the corners round as it opens */
+  border-radius: calc(12px * var(--open));
 
   .hero__wrapper {
     transform: translateY(
