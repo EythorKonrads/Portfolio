@@ -1,7 +1,7 @@
 // The Reading width caps section content on large screens; the Aurora and
 // the Header's blurred bar still fill the Content column
 const rect = (el) => el.getBoundingClientRect();
-const READING_WIDTH = 768;
+const READING_WIDTH = 640;
 // The Hero's panel at its widest, and its text: the panel less its padding
 const HERO_PANEL_WIDTH = 500;
 const HERO_TEXT_WIDTH = 452;
