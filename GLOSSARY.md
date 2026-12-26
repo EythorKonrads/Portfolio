@@ -14,7 +14,7 @@ _Avoid_: Header, banner, intro, About Me
 **Large layout**:
 How the page is arranged on screens 1440px and wider: the Hero sits above the
 sections and scrolls away with them, all centered at the Reading width. The
-social links and "Let's talk" stay in the bottom left of the screen.
+social links and "Let's talk" are the bottom row of the Hero.
 _Avoid_: Wide mode, desktop layout
 
 **Content column**:

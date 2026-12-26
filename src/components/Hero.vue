@@ -226,31 +226,23 @@ defineProps({
   .hero__text {
     margin-top: 0.5rem;
   }
-  /* Not part of the panel: they stay where they are beside the content */
+  /* The bottom row of the panel */
   .hero__links {
-    position: fixed;
-    left: 1.5rem;
-    bottom: 1.5rem;
-    z-index: 1;
-    width: calc(var(--hero-width) - 3rem);
-  }
-}
-/* On the narrowest large screens, "Let's talk" stops short of the content */
-@media screen and (min-width: 1440px) {
-  .hero .hero__links {
-    max-width: calc(50vw - var(--reading-width) / 2 - 2.5rem);
+    width: auto;
+    padding: 0 1.5rem 1.5rem;
   }
 }
 
 /* Switching layouts, beside the content: the panel lifts away until a strip
-   is left, which then shrinks to the right. The background is resized rather
-   than the Hero moved, so the links stay put. */
+   is left, which then shrinks to the right. Only the background is resized;
+   the contents ride up with it. */
 .hero.hero--moving:not(.hero--large) {
   background: linear-gradient(var(--color-background-overlay) 0 0) top right /
     calc(100% * (1 - var(--shrink)))
     calc(100% - (100% - var(--strip)) * var(--lift)) no-repeat;
 
-  .hero__wrapper {
+  .hero__wrapper,
+  .hero__links {
     transform: translateY(calc((var(--strip) - 100vh) * var(--lift)));
   }
 }
@@ -265,7 +257,8 @@ defineProps({
   /* The strip is square; the corners round as it opens */
   border-radius: calc(12px * var(--open));
 
-  .hero__wrapper {
+  .hero__wrapper,
+  .hero__links {
     transform: translateY(
       calc((var(--hero-height) - var(--strip)) * (var(--open) - 1))
     );

@@ -16,7 +16,12 @@ const { theme } = useTheme();
 
 const hero = ref(null);
 const { isLarge, step, progress, hasSwitched } = useLargeLayout(
-  () => hero.value?.$el.firstElementChild.offsetHeight ?? 0
+  // What the panel needs to show everything: the intro and the links row
+  () =>
+    [...(hero.value?.$el.children ?? [])].reduce(
+      (height, child) => height + child.offsetHeight,
+      0
+    )
 );
 </script>
 

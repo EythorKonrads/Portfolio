@@ -1,9 +1,8 @@
 // From 1440px wide the Hero moves above the sections, all centered at the
 // Reading width. Crossing that width animates between the two layouts.
 const LARGE_QUERY = '(min-width: 1440px)';
-const READING_WIDTH = 640;
-// The Hero's side column at 1600px wide, and the padding around its links
-const HERO_WIDTH = 450;
+const READING_WIDTH = 768;
+// The Hero's padding, which the links row keeps to
 const PADDING = 24;
 const sections = ['ask', 'experience', 'education', 'projects'];
 
@@ -59,6 +58,17 @@ const freezeFrames = () =>
 const tickTo = (ms, step) => {
   cy.tick(ms);
   home().should('have.attr', 'data-step', step);
+};
+
+// Ask's three suggestions side by side: below its card's width of 640px they
+// would stack in three rows
+const expectChipsInRow = () => {
+  const chips = Cypress.$('[data-cy="askChip"]');
+  expect(chips.length, 'suggestions').to.eq(3);
+  const [first, ...rest] = [...chips].map(
+    (chip) => chip.getBoundingClientRect().top
+  );
+  rest.forEach((top) => expect(top).to.be.closeTo(first, 1));
 };
 
 // Every step the animation goes through, in order
@@ -129,7 +139,9 @@ describe('Large layout', () => {
         ['heroName', 'heroRole', 'heroText'].forEach((id) =>
           expect(rect(id).left, id).to.be.at.least(photo.right)
         );
-        const { top, bottom } = rect('hero');
+        // Centered in the intro, above the row of links
+        const { top, bottom } =
+          find('hero').firstElementChild.getBoundingClientRect();
         expect((photo.top + photo.bottom) / 2).to.be.closeTo(
           (top + bottom) / 2,
           2
@@ -146,28 +158,49 @@ describe('Large layout', () => {
       });
     });
 
-    it("keeps the social links and Let's talk in the bottom left", () => {
+    it("puts the social links and Let's talk in a row at the bottom of the Hero", () => {
       cy.wrap(null).should(() => {
+        const hero = rect('hero');
         const links = rect('heroLinks');
-        expect(links.left).to.be.closeTo(PADDING, 1);
-        expect(links.bottom).to.be.closeTo(900 - PADDING, 1);
-        expect(links.right).to.be.closeTo(HERO_WIDTH - PADDING, 1);
-        expect(links.top, 'below the panel').to.be.greaterThan(
-          rect('hero').bottom
+        expect(links.top, 'below the text').to.be.at.least(
+          rect('heroText').bottom
         );
+        // The row ends with the panel, its padding inside it
+        expect(links.bottom, 'row bottom').to.be.closeTo(hero.bottom, 1);
+        expect(rect('socialGithub').bottom, 'bottom padding').to.be.closeTo(
+          hero.bottom - PADDING,
+          1
+        );
+        // The icons at the left, "Let's talk" at the right
+        expect(rect('socialGithub').left).to.be.closeTo(hero.left + PADDING, 1);
+        expect(rect('heroMail').right).to.be.closeTo(hero.right - PADDING, 1);
+        ['socialGithub', 'socialLinkedin', 'heroMail'].forEach((id) => {
+          const { top, bottom } = rect(id);
+          expect(top, id).to.be.at.least(links.top);
+          expect(bottom, id).to.be.at.most(links.bottom);
+        });
+        // Part of the panel's flow, not fixed to the screen
+        expect(getComputedStyle(find('heroLinks')).position).to.eq('static');
       });
     });
 
-    it('scrolls the Hero away, leaving the links and the Header', () => {
+    it('scrolls the Hero away with its links, leaving the Header', () => {
       cy.then(() => {
         const before = geometry();
         cy.get('[data-cy="homeWrapper"]').scrollTo(0, 400);
         cy.wrap(null).should(() => {
           expect(rect('hero').top).to.be.closeTo(before.hero[1] - 400, 1);
-          expect(rect('heroLinks').top).to.be.closeTo(before.heroLinks[1], 1);
+          expect(rect('heroLinks').top).to.be.closeTo(
+            before.heroLinks[1] - 400,
+            1
+          );
           expect(rect('homeHeader').top).to.eq(0);
         });
       });
+    });
+
+    it("keeps Ask's suggestions on one row", () => {
+      cy.wrap(null).should(expectChipsInRow);
     });
 
     it('lines the Header up with the content, its bar still full width', () => {
@@ -191,12 +224,24 @@ describe('Large layout', () => {
     });
   });
 
-  it("keeps Let's talk clear of the content at 1440px", () => {
+  it('fits at exactly 1440px, at the full reading width', () => {
     load(1440);
     home().should('have.attr', 'data-layout', 'large');
     cy.wrap(null).should(() => {
-      expect(rect('heroMail').right).to.be.lessThan(textBox('ask').left);
+      const screen = find('homeWrapper').clientWidth;
+      ['hero', 'ask', 'experience', 'education', 'projects'].forEach((id) => {
+        const { left, right } = rect(id);
+        expect(left, `${id} left`).to.be.at.least(0);
+        expect(right, `${id} right`).to.be.at.most(screen);
+      });
+      const { left, right } = textBox('experience');
+      expect(right - left).to.be.closeTo(READING_WIDTH, 1);
+      // Room to spare either side, so the Hero's links don't touch the edge
+      expect(left).to.be.greaterThan(100);
+      expect(rect('heroMail').right).to.be.at.most(rect('hero').right);
     });
+    cy.assertNoHorizontalOverflow();
+    cy.wrap(null).should(expectChipsInRow);
   });
 
   it('leaves the Hero beside the content at 1439px', () => {
@@ -206,7 +251,7 @@ describe('Large layout', () => {
       expect(rect('ask').left).to.be.at.least(rect('hero').right - 1);
       const { left, right } = textBox('ask');
       expect(right - left).to.be.greaterThan(READING_WIDTH);
-      // Where the links stay on a larger screen
+      // Its links are the bottom row of the Hero, as ever
       expect(rect('heroLinks').left).to.be.closeTo(PADDING, 1);
       expect(rect('heroLinks').bottom).to.be.closeTo(900 - PADDING, 1);
     });
@@ -230,7 +275,7 @@ describe('Large layout', () => {
   });
 
   context('switching', () => {
-    it('plays the four steps in order, the links staying put', () => {
+    it('plays the four steps in order, the links riding with the panel', () => {
       load(1280);
       freezeFrames();
       resize(1600);
@@ -241,11 +286,12 @@ describe('Large layout', () => {
         home()
           .should('have.attr', 'data-step', step)
           .and('have.attr', 'data-layout', layout);
-        cy.wrap(null).should(() => {
-          geometry().heroLinks.forEach((value, i) =>
-            expect(value).to.be.closeTo(start.heroLinks[i], 1)
-          );
-        });
+        // Ask's suggestions never reflow into three rows on the way
+        cy.wrap(null).should(expectChipsInRow);
+      };
+      // The row stays on the panel's lower edge as it opens
+      const expectLinksAtPanelBottom = () => {
+        expect(rect('heroLinks').bottom).to.be.closeTo(rect('hero').bottom, 1);
       };
 
       // The background is painted at a size that shrinks toward the top right
@@ -262,6 +308,7 @@ describe('Large layout', () => {
       cy.wrap(null).should(() => {
         expectBackground();
         expect(rect('heroName').top).to.be.lessThan(450);
+        expect(rect('heroLinks').top).to.be.lessThan(start.heroLinks[1]);
         expect(rect('ask').left).to.be.closeTo(start.ask[0], 1);
       });
 
@@ -271,30 +318,40 @@ describe('Large layout', () => {
       cy.wrap(null).should(() => {
         expectBackground();
         expect(rect('heroName').bottom).to.be.lessThan(0);
+        expect(rect('heroLinks').bottom).to.be.lessThan(0);
       });
 
-      // A strip grows above Ask while the content heads for the middle
-      cy.tick(550);
+      // A strip grows above Ask while the content heads for the middle. The
+      // panel's height is measured once the layout has swapped, so let the
+      // page show the swap before the next frames.
+      cy.tick(300);
+      home().should('have.attr', 'data-layout', 'large');
+      cy.tick(250);
       expectStep('grow', 'large');
       cy.wrap(null).should(() => {
         expect(rect('hero').height).to.be.closeTo(4, 0.5);
         expect(rect('hero').bottom).to.be.closeTo(rect('ask').top, 1);
+        expectLinksAtPanelBottom();
         const centered = (1600 - rect('ask').width) / 2;
         expect(rect('ask').left).to.be.lessThan(start.ask[0]);
         expect(rect('ask').left).to.be.greaterThan(centered);
         grown = rect('ask').top;
       });
 
-      // The strip opens into the Hero, pushing Ask down
-      cy.tick(700);
+      // The strip opens into the Hero, pushing Ask down. Its text has stopped
+      // re-wrapping by now, so its height is measured on the second burst.
+      cy.tick(400);
       expectStep('open', 'large');
+      cy.tick(300);
       cy.wrap(null).should(() => {
         expect(rect('hero').height).to.be.greaterThan(4);
         expect(rect('ask').top).to.be.greaterThan(grown);
+        expectLinksAtPanelBottom();
       });
 
       cy.tick(1000);
       expectSettled('large');
+      cy.wrap(null).should(expectLinksAtPanelBottom);
       cy.assertNoHorizontalOverflow();
     });
 
