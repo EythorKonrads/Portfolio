@@ -331,7 +331,10 @@ describe('Large layout', () => {
       cy.wrap(null).should(() => {
         expect(rect('hero').height).to.be.closeTo(4, 0.5);
         expect(rect('hero').bottom).to.be.closeTo(rect('ask').top, 1);
-        expectLinksAtPanelBottom();
+        // Out of sight above the strip. The panel's height is measured from
+        // the last frame, and its text re-wraps as it narrows (differently
+        // per font), so the row's exact place is only checked once it opens.
+        expect(rect('heroLinks').top).to.be.lessThan(rect('hero').top);
         const centered = (1600 - rect('ask').width) / 2;
         expect(rect('ask').left).to.be.lessThan(start.ask[0]);
         expect(rect('ask').left).to.be.greaterThan(centered);
@@ -360,10 +363,14 @@ describe('Large layout', () => {
       cy.then(() => {
         const fresh = geometry();
         load(1280);
-        const steps = recordSteps();
+        freezeFrames();
         resize(1600);
+        tickTo(300, 'lift');
+        tickTo(500, 'shrink');
+        tickTo(550, 'grow');
+        tickTo(400, 'open');
+        cy.tick(1000);
         expectSettled('large');
-        cy.wrap(steps).should('deep.equal', ['lift', 'shrink', 'grow', 'open']);
         expectGeometry(fresh);
       });
     });
@@ -373,10 +380,14 @@ describe('Large layout', () => {
       cy.then(() => {
         const fresh = geometry();
         load(1600);
-        const steps = recordSteps();
+        freezeFrames();
         resize(1280);
+        tickTo(300, 'open');
+        tickTo(700, 'grow');
+        tickTo(550, 'shrink');
+        tickTo(500, 'lift');
+        cy.tick(1000);
         expectSettled('side');
-        cy.wrap(steps).should('deep.equal', ['open', 'grow', 'shrink', 'lift']);
         expectGeometry(fresh);
       });
     });
